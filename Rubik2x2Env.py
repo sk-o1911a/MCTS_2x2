@@ -294,13 +294,15 @@ class Rubik2x2Env(gym.Env):
         use_action_mask: bool = True,
         render_mode: str = "none",
         seed: int | None = None,
+        color_augmentation: bool = False,
     ):
         super().__init__()
         self.scramble_len   = int(scramble_len)
         self.max_steps      = int(max_steps)
         self.use_action_mask = bool(use_action_mask)
         self.render_mode    = render_mode
-
+        self.color_augmentation = color_augmentation
+        
         # Spaces
         self.observation_space = spaces.Box(
             low=0.0,
@@ -323,8 +325,9 @@ class Rubik2x2Env(gym.Env):
 
     def reset(self, *, seed: int | None = None, options: dict | None = None):
         self.cube = solved_cube()
-        #perm = np.random.permutation(6).astype(np.int8)
-        #self.cube = apply_random_map(self.cube, perm)
+        if self.color_augmentation:
+            perm = np.random.permutation(6).astype(np.int8)
+            self.cube = apply_random_map(self.cube, perm)
         
         prev_len = max(1, self.scramble_len - 1)
         actual_k = int(np.random.choice(a=[prev_len, self.scramble_len], p=[0.2, 0.8]))

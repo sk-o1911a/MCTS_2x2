@@ -21,7 +21,7 @@ class SelfPlayWorker:
         self.device = device
         
         self.model = ResNetPolicyValueNet(
-            num_colors=6, hidden_dim=128, num_res_blocks=4, 
+            num_colors=6, hidden_dim=192, num_res_blocks=8, 
             num_actions=NUM_ACTIONS, dropout=0.05
         ).to(self.device)
         self.model.eval()
@@ -30,13 +30,9 @@ class SelfPlayWorker:
         self.mcts = None
 
     def update_config(self, scramble_len, max_steps, num_simulations,
-                      mcts_hyperparams=None):
-        """
-        mcts_hyperparams: dict với các key từ PBT:
-            c_puct, dirichlet_alpha, dirichlet_eps
-        Nếu None thì dùng default (backward-compatible với main.py cũ).
-        """
-        self.env = Rubik2x2Env(scramble_len=scramble_len, max_steps=max_steps, use_action_mask=True)
+                      mcts_hyperparams=None, color_augmentation=True):
+                      
+        self.env = Rubik2x2Env(scramble_len=scramble_len, max_steps=max_steps, use_action_mask=True, color_augmentation=color_augmentation)
         self.max_steps = max_steps
 
         hp = mcts_hyperparams or {}
@@ -138,13 +134,9 @@ class SelfPlayManager:
         self.num_workers = num_workers
 
     def update_configs(self, scramble_len, max_steps, num_simulations,
-                       mcts_hyperparams=None):
-        """
-        mcts_hyperparams: dict với c_puct, dirichlet_alpha, dirichlet_eps
-        Nếu None thì worker dùng default — backward-compatible.
-        """
+                       mcts_hyperparams=None, color_augmentation=True):
         futures = [
-            w.update_config.remote(scramble_len, max_steps, num_simulations, mcts_hyperparams)
+            w.update_config.remote(scramble_len, max_steps, num_simulations, mcts_hyperparams, color_augmentation)
             for w in self.workers
         ]
         ray.get(futures)

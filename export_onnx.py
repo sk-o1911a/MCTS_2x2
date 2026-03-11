@@ -7,7 +7,7 @@ warnings.filterwarnings("ignore")
 from Resnet import ResNetPolicyValueNet
 
 device = "cpu"
-model = ResNetPolicyValueNet(hidden_dim=128, num_res_blocks=4, num_actions=9).to(device)
+model = ResNetPolicyValueNet(hidden_dim=192, num_res_blocks=8, num_actions=9).to(device)
 state = torch.load("pbt_checkpoints/best_latest.pt", map_location=device)
 
 clean_state = {}

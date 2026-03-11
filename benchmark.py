@@ -15,7 +15,7 @@ from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeEl
 from rich import box
 from rich.panel import Panel
 
-from Rubik2x2Env import Rubik2x2Env, scramble, solved_cube, encode_onehot
+from Rubik2x2Env import Rubik2x2Env, scramble, solved_cube, encode_onehot, apply_random_map
 from MCTS_Core import MCTS
 from Action_MCTS import pick_action_from_mcts
 from BFS_Solver import BFSSolver
@@ -56,11 +56,11 @@ def suppress_output():
 
 # ================= CẤU HÌNH =================
 ONNX_PATH = "rubik2x2.onnx"
-TIMEOUT = 3
+TIMEOUT = 5
 MAX_MEM_GB = 1.5
-SCRAMBLE_RANGE = range(2, 16)
-NUM_SAMPLES = 10
-MAX_DEPTH = 10
+SCRAMBLE_RANGE = range(2, 30)
+NUM_SAMPLES = 100
+MAX_DEPTH = 30
 MCTS_SIMS = 400
 
 # ================= WRAPPER & LOGIC =================
@@ -231,7 +231,17 @@ def main():
     
     # Pre-generate
     with console.status("[bold green]Generating Cubes..."):
-        test_cubes = {k: [scramble(solved_cube(), k) for _ in range(NUM_SAMPLES)] for k in SCRAMBLE_RANGE}
+        test_cubes = {}
+        for k in SCRAMBLE_RANGE:
+            cubes_for_k = []
+            for _ in range(NUM_SAMPLES):
+                c = scramble(solved_cube(), k)
+
+                perm = np.random.permutation(6).astype(np.int8)
+                c = apply_random_map(c, perm)
+                
+                cubes_for_k.append(c)
+            test_cubes[k] = cubes_for_k
     
     # Results storage
     final_results = {algo: {"rate": [], "time": [], "ram": [], "nodes": [], "step": [],

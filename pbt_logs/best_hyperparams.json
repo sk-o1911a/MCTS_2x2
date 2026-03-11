@@ -1,17 +1,17 @@
 {
   "agent_id": 1,
-  "fitness": 0.8629,
-  "scramble_len": 16,
+  "fitness": 0.9731,
+  "scramble_len": 22,
   "num_simulations": 400,
-  "gamma_discount": 0.92,
+  "gamma_discount": 0.94,
   "hyperparams": {
-    "lr": 3.6e-05,
-    "c_puct": 4.0,
-    "value_weight": 1.97446,
-    "policy_weight": 2.0,
-    "dirichlet_alpha": 0.12,
-    "dirichlet_eps": 0.166164,
-    "step_penalty": 0.011272,
-    "entropy_coeff": 0.002264
+    "lr": 0.000358,
+    "c_puct": 3.0,
+    "value_weight": 5.0,
+    "policy_weight": 1.28,
+    "dirichlet_alpha": 0.18,
+    "dirichlet_eps": 0.25,
+    "step_penalty": 0.019368,
+    "entropy_coeff": 0.001484
   }
 }

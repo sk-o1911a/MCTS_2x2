@@ -14,45 +14,32 @@ class AStarSolver:
         self.heuristic_type = heuristic_type
         self.goal_state = solved_cube()
         
-    def _cube_to_tuple(self, cube):
-        """Convert cube state to hashable tuple"""
-        return tuple(cube.flatten())
+    def _cube_to_bytes(self, cube):
+        return cube.tobytes()
     
     def _heuristic(self, cube):
-        """
-        Heuristic function to estimate distance to goal
-        - misplaced: count misplaced stickers
-        - manhattan: sum of Manhattan distances (approximation)
-        """
-        if self.heuristic_type == "misplaced":
-            # Count number of misplaced stickers
-            return np.sum(cube != self.goal_state)
-        
-        elif self.heuristic_type == "manhattan":
-            # Approximate Manhattan distance for each sticker
-            misplaced = np.sum(cube != self.goal_state)
-            # Divide by 4 as rough estimate (4 stickers can be fixed per move)
+        misplaced = 0
+        for f in range(6):
+            face_colors = cube[f].flatten()
+            counts = np.bincount(face_colors)
+            max_count = np.max(counts)
+            misplaced += (4 - max_count)
+            
+        if self.heuristic_type == "manhattan":
             return misplaced / 4.0
         
-        else:  # default
-            return np.sum(cube != self.goal_state)
+        return misplaced
     
     def solve(self, initial_cube):
-        """
-        Solve Rubik's cube using A* algorithm
-        Returns: (solution_actions, solution_names, solved)
-        """
         if is_solved(initial_cube):
             return [], [], True
             
-        # Priority queue: (f_score, g_score, cube_tuple, cube, path)
-        # f_score = g_score + h_score
         h_initial = self._heuristic(initial_cube)
-        initial_tuple = self._cube_to_tuple(initial_cube)
+        initial_bytes = self._cube_to_bytes(initial_cube)
         
-        pq = [(h_initial, 0, initial_tuple, initial_cube, [])]
+        pq = [(h_initial, 0, initial_bytes, initial_cube, [])]
         visited = {}
-        visited[initial_tuple] = 0  # g_score
+        visited[initial_bytes] = 0
         
         while pq:
             f_score, g_score, _, current_cube, path = heapq.heappop(pq)
@@ -60,10 +47,9 @@ class AStarSolver:
             if len(path) >= self.max_depth:
                 continue
             
-            cube_tuple = self._cube_to_tuple(current_cube)
+            cube_bytes = self._cube_to_bytes(current_cube)
             
-            # Skip if we've found a better path to this state
-            if cube_tuple in visited and visited[cube_tuple] < g_score:
+            if cube_bytes in visited and visited[cube_bytes] < g_score:
                 continue
                 
             for action in range(NUM_ACTIONS):
@@ -75,28 +61,26 @@ class AStarSolver:
                     solution_names = [MOVE_FUNCS[a][0] for a in solution_actions]
                     return solution_actions, solution_names, True
                 
-                new_tuple = self._cube_to_tuple(new_cube)
+                new_bytes = self._cube_to_bytes(new_cube)
                 
-                # Only add if this is a better path
-                if new_tuple not in visited or visited[new_tuple] > new_g_score:
-                    visited[new_tuple] = new_g_score
+                if new_bytes not in visited or visited[new_bytes] > new_g_score:
+                    visited[new_bytes] = new_g_score
                     h_score = self._heuristic(new_cube)
                     new_f_score = new_g_score + h_score
-                    heapq.heappush(pq, (new_f_score, new_g_score, new_tuple, new_cube, path + [action]))
+                    heapq.heappush(pq, (new_f_score, new_g_score, new_bytes, new_cube, path + [action]))
         
         return [], [], False
     
     def solve_with_stats(self, initial_cube):
-        """Solve with additional statistics"""
         if is_solved(initial_cube):
             return [], [], True, 0, 1
             
         h_initial = self._heuristic(initial_cube)
-        initial_tuple = self._cube_to_tuple(initial_cube)
+        initial_bytes = self._cube_to_bytes(initial_cube)
         
-        pq = [(h_initial, 0, initial_tuple, initial_cube, [])]
+        pq = [(h_initial, 0, initial_bytes, initial_cube, [])]
         visited = {}
-        visited[initial_tuple] = 0
+        visited[initial_bytes] = 0
         nodes_explored = 0
         
         while pq:
@@ -106,9 +90,9 @@ class AStarSolver:
             if len(path) >= self.max_depth:
                 continue
             
-            cube_tuple = self._cube_to_tuple(current_cube)
+            cube_bytes = self._cube_to_bytes(current_cube)
             
-            if cube_tuple in visited and visited[cube_tuple] < g_score:
+            if cube_bytes in visited and visited[cube_bytes] < g_score:
                 continue
                 
             for action in range(NUM_ACTIONS):
@@ -120,12 +104,12 @@ class AStarSolver:
                     solution_names = [MOVE_FUNCS[a][0] for a in solution_actions]
                     return solution_actions, solution_names, True, nodes_explored, len(visited)
                 
-                new_tuple = self._cube_to_tuple(new_cube)
+                new_bytes = self._cube_to_bytes(new_cube)
                 
-                if new_tuple not in visited or visited[new_tuple] > new_g_score:
-                    visited[new_tuple] = new_g_score
+                if new_bytes not in visited or visited[new_bytes] > new_g_score:
+                    visited[new_bytes] = new_g_score
                     h_score = self._heuristic(new_cube)
                     new_f_score = new_g_score + h_score
-                    heapq.heappush(pq, (new_f_score, new_g_score, new_tuple, new_cube, path + [action]))
+                    heapq.heappush(pq, (new_f_score, new_g_score, new_bytes, new_cube, path + [action]))
         
         return [], [], False, nodes_explored, len(visited)

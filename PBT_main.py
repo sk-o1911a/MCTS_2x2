@@ -43,21 +43,21 @@ from Rubik2x2Env import NUM_ACTIONS
 DEVICE                = "cuda" if torch.cuda.is_available() else "cpu"
 POPULATION_SIZE       = 6
 NUM_WORKERS_PER_AGENT = 2
-EPISODES_PER_ITER     = 100
-BUFFER_MAXLEN         = 20000
-MIN_BUFFER_SIZE       = 2000
-TRAIN_SAMPLE_SIZE     = 512 * 12
+EPISODES_PER_ITER     = 200
+BUFFER_MAXLEN         = 60000
+MIN_BUFFER_SIZE       = 4000
+TRAIN_SAMPLE_SIZE     = 512 * 20
 BATCH_SIZE            = 256
-TRAIN_EPOCHS          = 2 #4
-EXPLOIT_INTERVAL      = 15
+TRAIN_EPOCHS          = 3 
+EXPLOIT_INTERVAL      = 12
 EXPLOIT_FRACTION      = 0.2
-NUM_ITERS             = 300
-FITNESS_WINDOW        = 8
+NUM_ITERS             = 500
+FITNESS_WINDOW        = 15
 MAX_SCRAMBLE          = 21
 LOG_DIR               = "pbt_logs"
 CHECKPOINT_DIR        = "pbt_checkpoints"
 
-GAMMA_DISCOUNT   = 0.92
+GAMMA_DISCOUNT   = 0.94
 NUM_SIMULATIONS  = 400
 
 os.makedirs(LOG_DIR, exist_ok=True)
@@ -70,14 +70,14 @@ console = Console()
 # Hyperparameter Space
 # ─────────────────────────────────────────────
 HP_BOUNDS = {
-    "lr":              (1e-5, 1e-3),
-    "c_puct":          (1.0, 4.0),
-    "value_weight":    (1, 5.0),
-    "policy_weight":   (0.8, 2.0),
-    "dirichlet_alpha": (0.1, 0.5),
-    "dirichlet_eps":   (0.1, 0.25),
-    "step_penalty":    (0.005, 0.05),#(0.0, 0.02),
-    "entropy_coeff":   (0.0, 0.003)#(0.001, 0.01),
+    "lr":              (5e-5, 5e-4),
+    "c_puct":          (1.0, 3.0),
+    "value_weight":    (1.0, 5.0),
+    "policy_weight":   (1.0, 2.0),
+    "dirichlet_alpha": (0.15, 0.35),
+    "dirichlet_eps":   (0.15, 0.25),
+    "step_penalty":    (0.005, 0.03),#(0.0, 0.02),
+    "entropy_coeff":   (0.001, 0.003)#(0.001, 0.01),
 }
 
 # HP nào dùng log-uniform sampling
@@ -148,7 +148,7 @@ def make_agent(agent_id: int, hp: Optional[Dict] = None) -> AgentState:
         hp = sample_hyperparams()
 
     model = ResNetPolicyValueNet(
-        num_colors=6, hidden_dim=128, num_res_blocks=4,
+        num_colors=6, hidden_dim=192, num_res_blocks=8,
         num_actions=NUM_ACTIONS, dropout=0.05
     ).to(DEVICE)
 
@@ -170,7 +170,7 @@ def get_threshold_config(scramble_len: int) -> Tuple[int, float, float]:
     if scramble_len <= 4:
         return 10, 0.97, 0.94
     elif scramble_len <= 7:
-        return 12, 0.95, 0.90
+        return 12, 0.92, 0.90
     elif scramble_len <= 15:
         return 15, 0.90, 0.85 
     else:
@@ -240,6 +240,14 @@ def train_agent(agent: AgentState, dataset: list) -> Tuple[float, float, float]:
                 continue
 
             bo, bp, bv = obs_s[start:end], pi_s[start:end], v_s[start:end]
+            
+            perm_colors = torch.randperm(6, device=DEVICE)
+            aug_obs = bo[:, :, perm_colors]
+
+            bo = torch.cat([bo, aug_obs], dim=0)
+            bp = torch.cat([bp, bp], dim=0)
+            bv = torch.cat([bv, bv], dim=0)
+            
             optimizer.zero_grad()
 
             policy_logits, value_pred = model(bo)
@@ -404,7 +412,7 @@ class PBTSelfPlayPool:
 
         self.sp_manager.update_configs(
             scramble_len, max_steps, simulations,
-            mcts_hyperparams=mcts_hp,
+            mcts_hyperparams=mcts_hp, color_augmentation=True
         )
         self.sp_manager.update_weights(agent.model)
 

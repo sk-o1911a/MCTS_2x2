@@ -27,8 +27,8 @@ class ScrambleEvaluator:
     def load_model(self):
         model = ResNetPolicyValueNet(
             num_colors=6,
-            hidden_dim=128,
-            num_res_blocks=4,
+            hidden_dim=192,
+            num_res_blocks=8,
             num_actions=NUM_ACTIONS,
             dropout=0.05
         ).to(self.device)
@@ -72,13 +72,13 @@ class ScrambleEvaluator:
 
             for scramble_len in range(min_len, max_len + 1):
                 print(f"\n==> Đang đánh giá scramble_len = {scramble_len} ...")
-                
-                # Cập nhật cấu hình độ khó cho các worker
+
                 sp_manager.update_configs(
                     scramble_len=scramble_len, 
                     max_steps=max_episode_steps, 
                     num_simulations=num_simulations,
-                    mcts_hyperparams={"c_puct": best_c_puct}
+                    mcts_hyperparams={"c_puct": best_c_puct},
+                    color_augmentation=True
                 )
                 output = sp_manager.collect_data(
                     num_episodes=self.n_runs,

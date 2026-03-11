@@ -22,7 +22,7 @@ class ResBlock(nn.Module):
         return out
 
 class ResNetPolicyValueNet(nn.Module):
-    def __init__(self, num_colors=6, hidden_dim=128, num_res_blocks=4, num_actions=9, dropout=0.05, **kwargs):
+    def __init__(self, num_colors=6, hidden_dim=192, num_res_blocks=8, num_actions=9, dropout=0.05, **kwargs):
         super().__init__()
         input_dim = 24 * num_colors 
         
